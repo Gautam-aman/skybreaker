@@ -189,7 +189,11 @@ export class Game {
       },
     });
 
+    this.difficulty = this.save.data.settings.difficulty === 'hard' && this.save.data.unlockedHard ? 'hard' : 'normal';
+
     // world assembly
+    this.renderer.scene.add(this.leviathan.group);
+    this.leviathan.group.visible = false;
     this.renderer.scene.add(this.city.group);
     this.renderer.scene.add(this.lighting.group);
     this.renderer.scene.add(this.player.group);
@@ -264,7 +268,7 @@ export class Game {
     this.debugEl.classList.add('hidden');
     document.getElementById('app')!.appendChild(this.debugEl);
 
-    this.player.reset(new THREE.Vector3(0, 60, 240), Math.PI);
+    this.player.reset(new THREE.Vector3(0, 60, 240), 0);
     // title flyover
     this.cameraDir.resetFlyover();
     this.ui.show('loading');
@@ -272,12 +276,19 @@ export class Game {
     if (this.isTouchDevice()) this.ui.setTouchVisible(true);
 
     window.addEventListener('resize', () => this.renderer.resize());
+    // Losing pointer lock (Esc) during gameplay pauses — with a grace window
+    // so the initial lock request isn't mistaken for an unlock.
+    let hadLock = false;
     document.addEventListener('pointerlockchange', () => {
-      if (!document.pointerLockElement && (this.mode === 'mission' || this.mode === 'endless' || this.mode === 'daily')) {
-        // pointer lock lost (Esc) -> pause
-        if (this.input.usingPointerLock === false && this.started) {
-          // only auto-pause if we had lock before; check via started flag time
-        }
+      const locked = !!document.pointerLockElement;
+      if (locked) {
+        hadLock = true;
+        return;
+      }
+      const inGameMode = this.mode === 'mission' || this.mode === 'endless' || this.mode === 'daily';
+      if (hadLock && inGameMode && !this.isTouchDevice()) {
+        hadLock = false;
+        this.pauseGame();
       }
     });
 
@@ -346,14 +357,12 @@ export class Game {
   }
 
   // ================= flow =================
-  private started = false;
 
   startMission(id: string): void {
     this.audio.resume();
     const def = missionById(id);
     this.missionDef = def;
     this.mode = 'mission';
-    this.started = true;
     this.resetCombatEnv(def);
     this.runner = new MissionRunner(def, `mission-${id}-${this.difficulty}`);
     this.runner.start();
@@ -373,7 +382,6 @@ export class Game {
     this.audio.resume();
     this.missionDef = missionById('m2'); // for share/misc text reuse
     this.mode = 'endless';
-    this.started = true;
     this.resetCombatEnv(this.missionDef);
     this.endlessWave = 0;
     this.endlessDifficulty = 1;
@@ -392,7 +400,6 @@ export class Game {
     this.dailyModifier = DAILY_MODIFIERS[idx]!;
     this.missionDef = missionById('m2');
     this.mode = 'daily';
-    this.started = true;
     this.resetCombatEnv(this.missionDef, seed);
     this.endlessWave = 0;
     this.endlessDifficulty = 1.15;
@@ -408,9 +415,9 @@ export class Game {
     void seed;
     this.combat.reset();
     this.enemies.clear();
-    this.player.reset(new THREE.Vector3(0, 58, 250), Math.PI);
+    this.player.reset(new THREE.Vector3(0, 58, 250), 0);
     this.cameraDir.mode = 'chase';
-    this.cameraDir.camera.position.set(0, 66, 272);
+    this.cameraDir.camera.position.set(0, 66, 275);
     this.missionTime = 0;
     this.deathsThisMission = 0;
     this.damageFlash = 0;
@@ -445,7 +452,6 @@ export class Game {
     if (this.tutorialStage === 0 && this.missionDef?.id === 'm1') {
       this.ui.tutorial('Mouse = steer · WASD = thrust · Hold SHIFT to boost');
     }
-    this.started = true;
     void objective;
   }
 
@@ -484,7 +490,6 @@ export class Game {
 
   private quitToTitle(): void {
     this.mode = 'title';
-    this.started = false;
     this.finallyResetBosses();
     this.enemies.clear();
     this.projectiles.stopBeam();
@@ -780,7 +785,7 @@ export class Game {
       score: 0, kills: 0, priorityKills: 0, highestComboTier: 0, shotsFired: 0, shotsHit: 0,
       hullDamageTaken: 0, shieldBreaks: 0, deaths: 0, timeSec: 0, domesBroken: 0,
       shuttlesSurvived: 0, shuttlesTotal: this.missionDef?.evacShuttles ?? 0, focusMultiKills: 0,
-      ultimateCoreKill: false, optionalCoresDestroyed: 0, optionalCoresTotal: 0,
+      ultimateCoreKill: false, optionalCoresDestroyed: 0, optionalCoresTotal: 0, mainCoresDestroyed: 0,
     };
   }
 
@@ -862,14 +867,14 @@ export class Game {
       this.debugOn = !this.debugOn;
       this.debugEl?.classList.toggle('hidden', !this.debugOn);
     }
+    if (input.photoPressed && this.mode === 'photo') this.exitPhotoMode();
+    else if (input.photoPressed && inGame) this.enterPhotoMode();
     if (input.pausePressed) {
       if (this.mode === 'paused') this.resumeGame();
       else if (inGame) this.pauseGame();
       else if (this.mode === 'photo') this.exitPhotoMode();
     }
-    if (input.photoPressed && inGame) this.enterPhotoMode();
     if (input.replayPressed && inGame && this.recorder.hasReplay) this.startReplay();
-    if (this.mode === 'photo' && input.photoPressed) this.exitPhotoMode();
     if (this.mode === 'replay' && input.replayPressed) this.stopReplay();
 
     // cutscene subtitles
@@ -1303,8 +1308,7 @@ export class Game {
         s.kills++;
         s.score = this.combat.score;
         if (core.optional) s.optionalCoresDestroyed++;
-        else s.optionalCoresDestroyed++;
-        // unify: count all destroyed cores toward mission progress
+        else s.mainCoresDestroyed++;
       });
       this.audio.priorityKill();
       this.onLeviathanCoreDestroyed(core);
@@ -1330,7 +1334,6 @@ export class Game {
     } else if (this.levPhase === 2 && mainAlive <= 1 && this.missionDef?.id === 'm5') {
       // M5 ends after phase 2 clear (2 main cores down)
       this.levActive = false;
-      this.addStat((s) => { s.optionalCoresDestroyed = Math.max(s.optionalCoresDestroyed, 2); });
       if (this.runner) this.runner.finish();
       this.completeMission(false);
       return;
@@ -1349,7 +1352,6 @@ export class Game {
       this.audio.explosion(true);
       this.ui.banner('LEVIATHAN DOWN', 'NEON CITY STANDS');
       this.clock.slowmo(1.2, 0.2);
-      this.addStat((s) => { s.optionalCoresDestroyed = Math.max(s.optionalCoresDestroyed, 3); });
       if (this.runner) this.runner.finish();
       window.setTimeout(() => { if (this.mode === 'mission') this.completeMission(false); }, 1600);
     }

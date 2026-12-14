@@ -19,6 +19,7 @@ export interface MissionStats {
   ultimateCoreKill: boolean;
   optionalCoresDestroyed: number;
   optionalCoresTotal: number;
+  mainCoresDestroyed: number; // LEVIATHAN main cores (chest/head/pelvis)
 }
 
 export function freshStats(overrides: Partial<MissionStats> = {}): MissionStats {
@@ -27,7 +28,7 @@ export function freshStats(overrides: Partial<MissionStats> = {}): MissionStats 
     shotsFired: 0, shotsHit: 0, hullDamageTaken: 0, shieldBreaks: 0,
     deaths: 0, timeSec: 0, domesBroken: 0, shuttlesSurvived: 0,
     shuttlesTotal: 0, focusMultiKills: 0, ultimateCoreKill: false,
-    optionalCoresDestroyed: 0, optionalCoresTotal: 0,
+    optionalCoresDestroyed: 0, optionalCoresTotal: 0, mainCoresDestroyed: 0,
     ...overrides,
   };
 }
@@ -72,36 +73,27 @@ export function evaluateMission(def: MissionDefinition, stats: MissionStats): Ob
         completed: stats.domesBroken >= 5,
       };
     case 'm5':
+      // Phases 1–2: destroy 2 of the 3 main cores.
       return {
-        mainDone: stats.optionalCoresDestroyed >= 2 && stats.kills > 0 && stats.score > 0 && corePhaseDone(stats),
-        mainProgress: coreProgress(stats),
+        mainDone: stats.mainCoresDestroyed >= 2,
+        mainProgress: Math.min(1, stats.mainCoresDestroyed / 2),
         stars: [stats.ultimateCoreKill, stats.deaths === 0],
-        completed: corePhaseDone(stats),
+        completed: stats.mainCoresDestroyed >= 2,
       };
     case 'm6': {
       const rank = rankForScore(stats.score, def.rankThresholds);
+      // Finale: Sovereign defeated + all 3 Leviathan main cores destroyed.
+      const done = stats.mainCoresDestroyed >= 3 && stats.kills >= 1 && stats.score >= 8000;
       return {
-        mainDone: corePhaseDone(stats) && stats.score > 0,
-        mainProgress: coreProgress(stats),
+        mainDone: done,
+        mainProgress: Math.min(1, stats.mainCoresDestroyed / 3),
         stars: [(rank === 'S' || rank === 'S+'), stats.optionalCoresTotal > 0 && stats.optionalCoresDestroyed >= stats.optionalCoresTotal],
-        completed: corePhaseDone(stats),
+        completed: done,
       };
     }
     default:
       return { mainDone: false, mainProgress: 0, stars: [false, false], completed: false };
   }
-}
-
-// Boss completion is tracked via optionalCoresDestroyed for M5 (>=2 cores) and
-// a dedicated flag folded into kills/score in the runner. We treat
-// `kills > 0 && optionalCoresDestroyed >= 2` as phase-2 cleared for M5, and
-// require all finale cores for M6 (stored in optionalCoresTotal).
-function corePhaseDone(stats: MissionStats): boolean {
-  return stats.optionalCoresDestroyed >= 2;
-}
-
-function coreProgress(stats: MissionStats): number {
-  return Math.min(1, stats.optionalCoresDestroyed / 2);
 }
 
 export interface MissionResult {

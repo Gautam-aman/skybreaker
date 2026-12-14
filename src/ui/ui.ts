@@ -263,7 +263,7 @@ export class UISystem {
     const scard = this.mk(settings, 'div', 'panel settings-card');
     this.mk(scard, 'h2', 'settings-title', undefined, 'SETTINGS');
     const rows: [string, string][] = [
-      ['Quality', 'set-quality'], ['Sensitivity', 'set-sens'], ['Invert Y', 'set-inverty'],
+      ['Quality', 'set-quality'], ['Difficulty', 'set-difficulty'], ['Sensitivity', 'set-sens'], ['Invert Y', 'set-inverty'],
       ['Master volume', 'set-vol-master'], ['Music volume', 'set-vol-music'], ['SFX volume', 'set-vol-sfx'],
       ['Reduce motion', 'set-reduce'], ['Colorblind threat color', 'set-colorblind'], ['Mute', 'set-mute'],
       ['Suit skin', 'set-skin'], ['Tracer color', 'set-tracer'],
@@ -276,6 +276,13 @@ export class UISystem {
         sel.id = id; sel.className = 'set-input';
         for (const q of ['auto', 'low', 'medium', 'high', 'ultra']) {
           const o = document.createElement('option'); o.value = q; o.textContent = q.toUpperCase(); sel.appendChild(o);
+        }
+        r.appendChild(sel);
+      } else if (id === 'set-difficulty') {
+        const sel = document.createElement('select');
+        sel.id = id; sel.className = 'set-input';
+        for (const d of ['normal', 'hard']) {
+          const o = document.createElement('option'); o.value = d; o.textContent = d === 'hard' ? 'HARD (UNLOCK: 12 STARS)' : 'NORMAL'; sel.appendChild(o);
         }
         r.appendChild(sel);
       } else if (id.startsWith('set-vol') || id === 'set-sens') {
@@ -384,7 +391,9 @@ export class UISystem {
     const mute = document.getElementById('set-mute') as HTMLInputElement;
     const skin = document.getElementById('set-skin') as HTMLSelectElement;
     const tracer = document.getElementById('set-tracer') as HTMLSelectElement;
+    const diff = document.getElementById('set-difficulty') as HTMLSelectElement;
     q.value = s.quality;
+    diff.value = s.difficulty;
     sens.value = String(s.sensitivity);
     inv.checked = s.invertY;
     vm.value = String(s.volumeMaster);
@@ -399,6 +408,7 @@ export class UISystem {
     const fire = () => {
       const next: Settings = {
         quality: q.value as Settings['quality'],
+        difficulty: diff.value as Settings['difficulty'],
         sensitivity: parseFloat(sens.value),
         invertY: inv.checked,
         volumeMaster: parseFloat(vm.value),
@@ -412,7 +422,7 @@ export class UISystem {
       this.cb.onSkinChanged(parseInt(skin.value, 10), parseInt(tracer.value, 10));
       this.audio.uiClick();
     };
-    for (const e of [q, sens, inv, vm, vmu, vs, rm, cbx, mute, skin, tracer]) {
+    for (const e of [q, diff, sens, inv, vm, vmu, vs, rm, cbx, mute, skin, tracer]) {
       e.addEventListener('change', fire);
       e.addEventListener('input', fire);
     }

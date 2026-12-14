@@ -135,13 +135,14 @@ export class CombatSystem {
     return true;
   }
 
-  /** Focus mode entry/exit (drives GameClock pin + FX desaturation). */
+  /** Focus mode entry/exit (drives GameClock pin + FX desaturation).
+   * Locks are intentionally NOT cleared here: releaseFocusLocks() copies and
+   * clears them, so draining/releasing RMB still fires the missiles. */
   setFocus(on: boolean): void {
     if (on === this.focusActive) return;
     if (on && this.focusEnergy < 0.18) return;
     this.focusActive = on;
     this.clock.pin(on ? 0.3 : null);
-    if (!on) this.focusLocks = [];
   }
 
   update(dt: number, focusHeld: boolean): void {

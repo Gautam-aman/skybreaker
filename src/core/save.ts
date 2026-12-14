@@ -2,6 +2,7 @@ export type QualitySetting = 'auto' | 'low' | 'medium' | 'high' | 'ultra';
 
 export interface Settings {
   quality: QualitySetting;
+  difficulty: 'normal' | 'hard';
   sensitivity: number; // 0.4 - 2.0
   invertY: boolean;
   volumeMaster: number; // 0 - 1
@@ -41,6 +42,7 @@ export const SAVE_KEY = 'skybreaker-save-v1';
 export function defaultSettings(): Settings {
   return {
     quality: 'auto',
+    difficulty: 'normal',
     sensitivity: 1,
     invertY: false,
     volumeMaster: 0.9,
