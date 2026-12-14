@@ -151,7 +151,7 @@ export class Enemy {
   threatLevel(playerPos: THREE.Vector3, civilianZone: THREE.Vector3 | null): number {
     if (!this.alive) return 0;
     const dist = this.position.distanceTo(playerPos);
-    let base = THREE.MathUtils.clamp(1 - dist / 320, 0.08, 0.6);
+    const base = THREE.MathUtils.clamp(1 - dist / 320, 0.08, 0.6);
     switch (this.kind) {
       case 'shieldbearer':
         return this.shieldActive ? 0.95 : base;
