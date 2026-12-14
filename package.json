@@ -1,7 +1,7 @@
 {
   "name": "skybreaker",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "SKYBREAKER — an original browser-based flight-armor action game. Defend Neon City as VANTA.",
   "scripts": {

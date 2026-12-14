@@ -1,6 +1,6 @@
 [package]
 name = "skybreaker"
-version = "1.0.0"
+version = "1.0.1"
 description = "SKYBREAKER — original flight-armor action game. Defend Neon City as VANTA."
 authors = ["Aman Gautam"]
 license = "MIT"

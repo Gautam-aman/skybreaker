@@ -10,6 +10,12 @@ An original browser action game — Three.js + WebGL post-processing, zero asset
 downloads (everything is generated procedurally in code). No install. Works on
 desktop, gamepad, and touch.
 
+### 🖥️ Desktop app
+
+Native builds for **macOS** (DMG), **Windows** (installer), and **Linux**
+(.deb/AppImage) are on the [Releases page](https://github.com/Gautam-aman/skybreaker/releases) —
+same game, ~10 MB, runs offline. Or build locally: `npm run desktop:build` · dev: `npm run desktop:dev`.
+
 ![SKYBREAKER](public/og.svg)
 
 ### 🎬 Trailer
