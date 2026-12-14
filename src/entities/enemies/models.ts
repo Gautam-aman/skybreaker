@@ -46,7 +46,7 @@ export function buildEnemy(kind: EnemyKind): EnemyVisual {
   const muzzle = new THREE.Object3D();
 
   let core: THREE.Mesh;
-  let radius = 2.5;
+  let radius: number;
 
   switch (kind) {
     case 'swarmer': {
