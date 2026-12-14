@@ -172,7 +172,8 @@ export class UISystem {
     const brow = this.mk(card, 'div', 'row-center');
     this.btn(brow, '← MAP', 'btn-ghost', 'btn-brief-back', () => this.show('missions'));
     this.btn(brow, 'DEPLOY ▸', 'btn-primary btn-big', 'btn-deploy', () => {
-      const id = (this.els.get('brief-card') as HTMLElement).dataset['missionId'] ?? 'm1';
+      const card = document.querySelector('.brief-card') as HTMLElement | null;
+      const id = card?.dataset['missionId'] ?? 'm1';
       this.cb.onPlayMission(id);
     });
 

@@ -12,6 +12,15 @@ desktop, gamepad, and touch.
 
 ![SKYBREAKER](public/og.svg)
 
+### 🎬 Trailer
+
+<video src="docs/media/skybreaker-trailer-web.mp4" controls muted loop playsinline width="854">
+  Your browser does not support embedded video — watch the
+  <a href="docs/media/skybreaker-trailer.mp4">720p trailer</a> instead.
+</video>
+
+Full 720p version for X/social: [`docs/media/skybreaker-trailer.mp4`](docs/media/skybreaker-trailer.mp4)
+
 ## The game in 10 seconds
 
 - **Fly** a third-person chase camera through ruined skyscrapers — boost, strafe, barrel-roll with i-frames.
