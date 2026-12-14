@@ -169,7 +169,7 @@ export class ProjectileSystem {
     for (const m of this.missiles) {
       if (!m.alive) continue;
       m.life -= dt;
-      let aimPos: THREE.Vector3 | null = null;
+      let aimPos: THREE.Vector3;
       if (m.target) {
         const id = missileTargetId(m);
         aimPos = enemyPositions(id) ?? m.target.getWorldPosition(new THREE.Vector3());
