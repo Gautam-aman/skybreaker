@@ -1,0 +1,71 @@
+name: Release desktop binaries
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: macos
+          - os: windows-latest
+            platform: windows
+          - os: ubuntu-22.04
+            platform: linux
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Linux dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build Tauri app
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: 'SKYBREAKER ${{ github.ref_name }}'
+          releaseBody: |
+            ## SKYBREAKER ${{ github.ref_name }} — desktop binaries
+
+            Original flight-armor action game. Pilot VANTA over burning Neon City — Threat Lock, Focus slow-motion, SKYBREAKER beam, LEVIATHAN boss, 6 missions, endless + daily modes.
+
+            ### Downloads
+            - **macOS:** `SKYBREAKER_1.0.0_aarch64.dmg` (Apple Silicon) — drag to Applications. Unsigned: right-click → Open on first launch (Gatekeeper).
+            - **Windows:** `SKYBREAKER_1.0.0_x64-setup.exe` (NSIS installer)
+            - **Linux:** `.deb` and `.AppImage`
+
+            Also playable in the browser: https://gautam-aman.github.io/skybreaker/
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.platform == 'linux' && '--bundles deb,appimage' || '' }}

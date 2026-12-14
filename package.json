@@ -11,7 +11,10 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "lint": "eslint src",
-    "format": "prettier --write \"src/**/*.{ts,css}\" \"index.html\""
+    "format": "prettier --write \"src/**/*.{ts,css}\" \"index.html\"",
+    "tauri": "tauri",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build"
   },
   "license": "MIT",
   "dependencies": {
@@ -21,6 +24,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/howler": "^2.2.13",
     "@types/node": "^26.6.12",
     "@types/three": "^0.187.0",

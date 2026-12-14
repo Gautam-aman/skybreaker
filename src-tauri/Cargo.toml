@@ -1,0 +1,18 @@
+[package]
+name = "skybreaker"
+version = "1.0.0"
+description = "SKYBREAKER — original flight-armor action game. Defend Neon City as VANTA."
+authors = ["Aman Gautam"]
+license = "MIT"
+edition = "2021"
+rust-version = "1.77.2"
+
+[lib]
+name = "skybreaker_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

@@ -7,3 +7,6 @@ dist/
 *.local
 coverage/
 .vite/
+src-tauri/target/
+src-tauri/gen/schemas/
+game2/

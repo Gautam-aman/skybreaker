@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "SKYBREAKER main window — the game needs no Tauri APIs beyond the window itself.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
