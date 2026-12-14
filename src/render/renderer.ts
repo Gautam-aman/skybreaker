@@ -79,16 +79,21 @@ export class Renderer3D {
       bokehScale: 3,
     });
     const smaa = new SMAAEffect();
+    // Convolution effects (SMAA, ChromaticAberration, Bloom) cannot be merged
+    // into a single EffectPass — each needs its own pass. Order: scene ->
+    // bloom (HDR luminance) -> color/grade mergeable set -> chroma -> SMAA.
     const fxPass = new EffectPass(
       this.camera,
       this.focusFx,
-      this.chromaFx,
       noise,
       vignette,
       this.dofFx,
-      smaa,
     );
     this.composer.addPass(fxPass);
+    const chromaPass = new EffectPass(this.camera, this.chromaFx);
+    this.composer.addPass(chromaPass);
+    const smaaPass = new EffectPass(this.camera, smaa);
+    this.composer.addPass(smaaPass);
 
     this.applyTier(tier);
     this.resize();
@@ -144,20 +149,24 @@ export class Renderer3D {
   }
 
   setDOF(enabled: boolean, focusDistance?: number, bokehScale?: number): void {
-    // Controlled via material opacity + focus uniforms; only used in Photo Mode
-    // and cutscenes. Cheap enough to keep the pass resident.
+    // Controlled via blend opacity; only used in Photo Mode and cutscenes.
     this.dofFx.blendMode.opacity.value = enabled ? 0.85 : 0;
     if (focusDistance !== undefined) {
-      (this.dofFx as unknown as { focusDistance: number }).focusDistance = focusDistance;
+      this.dofFx.cocMaterial.focusDistance = focusDistance;
     }
     if (bokehScale !== undefined) {
-      (this.dofFx as unknown as { bokehScale: number }).bokehScale = bokehScale;
+      this.dofFx.bokehScale = bokehScale;
     }
   }
 
+  private lastPixelRatio = -1;
+
   setPixelRatio(pr: number): void {
+    // Skip when unchanged — composer.setSize reallocates render targets.
+    if (Math.abs(pr - this.lastPixelRatio) < 0.001) return;
+    this.lastPixelRatio = pr;
     this.renderer.setPixelRatio(pr);
-    // EffectComposer sizes its buffers from the renderer pixel ratio.
+    // EffectComposer sizes its buffers from the renderer's drawing buffer.
     this.composer.setSize(window.innerWidth, window.innerHeight);
   }
 
@@ -197,7 +206,7 @@ export class Renderer3D {
     this.bloom.intensity = cfg.bloomStrength + fx.bloomBoost * 2.2;
 
     if (this.dofFx.blendMode.opacity.value > 0) {
-      (this.dofFx as unknown as { focusDistance: number }).focusDistance = focusTargetDistance;
+      this.dofFx.cocMaterial.focusDistance = focusTargetDistance;
     }
 
     this.composer.render();

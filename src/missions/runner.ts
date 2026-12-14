@@ -11,6 +11,8 @@ export interface RunContext {
   spawn: SpawnRequest;
   liveCount: () => number;
   civilianZone: THREE.Vector3 | null;
+  /** Raise a spawn clear of buildings (city-aware spawn clearance). */
+  clearHeight?: (x: number, y: number, z: number) => number;
 }
 
 /**
@@ -83,6 +85,7 @@ export class MissionRunner {
         ctx.playerPos.z + Math.sin(ang) * rad,
       );
       at.y = Math.max(at.y, 26);
+      if (ctx.clearHeight) at.y = ctx.clearHeight(at.x, at.y, at.z);
       const waypoint = ctx.civilianZone
         ? ctx.civilianZone.clone()
         : ctx.playerPos.clone();

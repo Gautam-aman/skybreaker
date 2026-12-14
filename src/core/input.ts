@@ -68,7 +68,8 @@ export class InputSystem {
       this.state.steerX += e.movementX;
       this.state.steerY += e.movementY;
     });
-    canvas.addEventListener('mousedown', (e) => {
+    // Window-level so HUD overlays / menus can never swallow fire input.
+    window.addEventListener('mousedown', (e) => {
       this.markInteract();
       if (e.button === 0) this.mouseDown = true;
       if (e.button === 2) this.rightDown = true;

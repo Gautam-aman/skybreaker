@@ -268,7 +268,7 @@ export class Game {
     this.debugEl.classList.add('hidden');
     document.getElementById('app')!.appendChild(this.debugEl);
 
-    this.player.reset(new THREE.Vector3(0, 60, 240), 0);
+    this.player.reset(new THREE.Vector3(0, Math.max(60, this.city.clearHeightAt(0, 60, 240)), 240), 0);
     // title flyover
     this.cameraDir.resetFlyover();
     this.ui.show('loading');
@@ -415,7 +415,7 @@ export class Game {
     void seed;
     this.combat.reset();
     this.enemies.clear();
-    this.player.reset(new THREE.Vector3(0, 58, 250), 0);
+    this.player.reset(new THREE.Vector3(0, Math.max(58, this.city.clearHeightAt(0, 58, 250)), 250), 0);
     this.cameraDir.mode = 'chase';
     this.cameraDir.camera.position.set(0, 66, 275);
     this.missionTime = 0;
@@ -709,7 +709,8 @@ export class Game {
       this.player.shield = this.player.shieldMax;
       this.player.dead = false;
       this.player.group.visible = true;
-      this.player.reset(new THREE.Vector3(this.player.position.x, 90, this.player.position.z), this.player.yaw);
+      const rp = this.player.position;
+      this.player.reset(new THREE.Vector3(rp.x, Math.max(90, this.city.clearHeightAt(rp.x, 90, rp.z)), rp.z), this.player.yaw);
       this.player.hull = this.player.hullMax * 0.7;
       this.ui.centerMsg('REDEPLOYED', 'Hull at 70% — mission continues');
     }, 2600);
@@ -1005,6 +1006,9 @@ export class Game {
 
   private updateCombat(dt: number, input: ReturnType<InputSystem['poll']>): void {
     const live = this.enemies.live();
+    // Fresh spatial hash before any raycasts this frame (no stale positions).
+    this.spatial.clear();
+    for (const e of live) this.spatial.insert(e.id, e.position);
     this.combat.refreshThreats(live, this.player.position, this.missionDef?.id === 'm4' ? this.civilianZone : null);
     this.combat.update(dt, input.focus);
 
@@ -1057,22 +1061,18 @@ export class Game {
       }
     }
 
-    // Primary fire (twin blasters, alternating)
+    // Primary fire (twin blasters, alternating). Fire edges for Focus locks
+    // track the physical button every frame, independent of the focus block.
     this.player.fireCooldown -= dt;
     if (input.fire && !this.combat.focusActive && !this.player.dead && this.player.fireCooldown <= 0) {
       this.player.fireCooldown = 0.11;
       this.fireBlasters(live);
-      this.fireHeldPrev = true;
     }
-    if (!input.fire) this.fireHeldPrev = false;
+    this.fireHeldPrev = input.fire;
     this.focusHeldPrev = input.focus;
 
     // tutorial flow (Mission 1)
     this.updateTutorial(live);
-
-    // spatial hash rebuild for missile/beam queries
-    this.spatial.clear();
-    for (const e of live) this.spatial.insert(e.id, e.position);
   }
 
   private ultimateBeamActive = false;
@@ -1561,6 +1561,7 @@ export class Game {
         },
         liveCount: () => this.enemies.live().filter((e) => e.alive).length,
         civilianZone: this.civilianZone,
+        clearHeight: (x, y, z) => this.city.clearHeightAt(x, y, z),
       });
       // mirror combat stats into runner
       const st = this.runner.stats;

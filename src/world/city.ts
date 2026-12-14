@@ -311,11 +311,17 @@ export class City {
     if (g) g.userData['collapsing'] = true;
   }
 
+  /** Effective half-extents honoring the building's 90° rotation. */
+  private halfExtents(b: BuildingInstance): { hw: number; hd: number } {
+    return Math.abs(b.rotY - Math.PI / 2) < 0.01
+      ? { hw: b.d / 2, hd: b.w / 2 }
+      : { hw: b.w / 2, hd: b.d / 2 };
+  }
+
   /** Simple AABB collision for flight (buildings). Returns penetration push. */
   collide(pos: THREE.Vector3, radius = 1.6): THREE.Vector3 | null {
     for (const b of this.colliders) {
-      const hw = b.w / 2;
-      const hd = b.d / 2;
+      const { hw, hd } = this.halfExtents(b);
       if (
         pos.x > b.x - hw - radius && pos.x < b.x + hw + radius &&
         pos.z > b.z - hd - radius && pos.z < b.z + hd + radius &&
@@ -341,11 +347,17 @@ export class City {
   groundHeightAt(x: number, z: number): number {
     let h = 0;
     for (const b of this.colliders) {
-      if (Math.abs(x - b.x) < b.w / 2 + 6 && Math.abs(z - b.z) < b.d / 2 + 6) {
+      const { hw, hd } = this.halfExtents(b);
+      if (Math.abs(x - b.x) < hw + 6 && Math.abs(z - b.z) < hd + 6) {
         h = Math.max(h, b.h);
       }
     }
     return h;
+  }
+
+  /** Raise a spawn point clear of any building at (x,z); returns adjusted y. */
+  clearHeightAt(x: number, y: number, z: number, margin = 14): number {
+    return Math.max(y, this.groundHeightAt(x, z) + margin);
   }
 
   update(dt: number, elapsed: number): void {

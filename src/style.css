@@ -13,7 +13,10 @@ body.colorblind-threats { --threat: #38bdf8; }
 .hidden { display: none !important; }
 #ui-root { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
 #ui-root > * { pointer-events: none; }
-#ui-root .screen, #ui-root .hud, #ui-root button, #ui-root input, #ui-root select, #ui-root .panel, #ui-root .click-overlay { pointer-events: auto; }
+/* HUD is a pure overlay: it must never block canvas mousedown (fire/focus) or
+ * pointer-lock clicks. Only interactive screens own pointer events. */
+#ui-root .screen, #ui-root button, #ui-root input, #ui-root select, #ui-root .panel, #ui-root .click-overlay { pointer-events: auto; }
+#ui-root .hud { pointer-events: none; }
 
 h2 { font-family: Orbitron, sans-serif; letter-spacing: .12em; margin: 0 0 8px; font-size: clamp(26px, 4vw, 40px); }
 .panel { background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 16px; backdrop-filter: blur(14px); box-shadow: 0 24px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06); }
