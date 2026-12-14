@@ -33,15 +33,22 @@ export class GameClock {
     if (this.hitStopTimer > 0) {
       this.hitStopTimer -= dt;
       this.scale = 0.05;
-      return dt * this.scale;
+      if (this.hitStopTimer <= 0) this.scale = this.currentBaseScale();
+      return dt * 0.05;
     }
     if (this.slowmoTimer > 0) {
       this.slowmoTimer -= dt;
       this.scale = this.slowmoScale;
+      if (this.slowmoTimer <= 0) this.scale = this.pinnedScale ?? 1;
     } else {
       this.scale = this.pinnedScale ?? 1;
     }
     this.elapsed += dt * this.scale;
     return dt * this.scale;
+  }
+
+  private currentBaseScale(): number {
+    if (this.slowmoTimer > 0) return this.slowmoScale;
+    return this.pinnedScale ?? 1;
   }
 }
